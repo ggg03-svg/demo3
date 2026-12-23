@@ -7,7 +7,7 @@ import type { Dictionary } from "@/i18n";
 import { duration, priceLabel, years } from "@/lib/format";
 import type { Category, Master, Review, Service, Work } from "@/server/content";
 import { t } from "@/server/l10n";
-import { finePointer, gsap, reduced, useGSAP } from "@/components/motion/gsap";
+import { gsap, reduced, useGSAP } from "@/components/motion/gsap";
 import { Magnetic, SplitLines, Stagger, useProgress, WordScrub } from "@/components/motion/effects";
 import { TLink } from "@/components/motion/Transition";
 import { MasterPortrait } from "@/components/site/MasterPortrait";
@@ -31,29 +31,14 @@ export function Manifesto({ locale, d }: Base) {
   );
 }
 
-/** Services: a type-only index on ivory; an arched picture follows the pointer. */
+/** Services: a type-only index on ivory; the line under the pointer stands out. */
 export function ServicesIndex({ locale, d, categories }: Base & { categories: Category[] }) {
-  const box = useRef<HTMLDivElement>(null), pic = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
-  useEffect(() => {
-    const el = box.current!;
-    if (!finePointer()) return;
-    const x = gsap.quickTo(pic.current, "x", { duration: 0.8, ease: "power3" }), y = gsap.quickTo(pic.current, "y", { duration: 0.8, ease: "power3" }), r = gsap.quickTo(pic.current, "rotation", { duration: 0.8 });
-    let last = 0;
-    const move = (e: PointerEvent) => {
-      const b = el.getBoundingClientRect();
-      x(e.clientX - b.left); y(e.clientY - b.top);
-      if (!reduced()) r(gsap.utils.clamp(-9, 9, (e.clientX - last) * 0.6));
-      last = e.clientX;
-    };
-    el.addEventListener("pointermove", move);
-    return () => el.removeEventListener("pointermove", move);
-  }, []);
   return (
     <section className="relative z-10 bg-ivory py-24 text-black md:py-36">
       <div className="gutter">
         <SplitLines className="display-lg max-w-[11ch]">{d.home.servicesTitle}</SplitLines>
-        <div ref={box} className="relative mt-14 md:mt-20" onPointerLeave={() => setActive(null)}>
+        <div className="mt-14 md:mt-20" onPointerLeave={() => setActive(null)}>
           <Stagger as="ul" y={36} each={0.05}>
             {categories.map((c, i) => (
               <li key={c.id} className="border-t border-black/20 last:border-b">
@@ -66,11 +51,6 @@ export function ServicesIndex({ locale, d, categories }: Base & { categories: Ca
               </li>
             ))}
           </Stagger>
-          <div ref={pic} aria-hidden className="pointer-events-none absolute top-0 left-0 z-10 hidden md:block">
-            <div className={`arch framed -mt-44 -ml-36 h-88 w-72 transition-[opacity,scale] duration-500 ease-silk ${active === null ? "scale-75 opacity-0" : ""}`}>
-              {categories.map((c, i) => <Image key={c.id} src={c.image} alt="" fill sizes="288px" loading="lazy" className={`object-cover transition-opacity duration-500 ${i === active ? "" : "opacity-0"}`} />)}
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -93,19 +73,19 @@ export function Popular({ locale, d, services }: Base & { services: Service[] })
   return (
     <section ref={section} className="relative bg-black">
       <div className="overflow-hidden py-24 lg:sticky lg:top-0 lg:flex lg:h-svh lg:items-center lg:py-0">
-        <div ref={track} className="gutter no-scrollbar flex snap-x snap-mandatory scroll-px-(--gutter) items-stretch gap-4 overflow-x-auto max-lg:flex-wrap max-lg:!flex-nowrap lg:w-max lg:snap-none lg:gap-7 lg:overflow-visible">
-          <div className="flex w-[56vw] shrink-0 snap-start flex-col justify-between gap-8 sm:w-80 lg:w-[25rem] lg:pt-[8vh] lg:pr-8 lg:pb-3">
+        <div ref={track} className="gutter no-scrollbar flex snap-x snap-mandatory scroll-px-(--gutter) items-stretch gap-4 overflow-x-auto max-lg:flex-wrap max-lg:!flex-nowrap lg:w-max lg:snap-none lg:gap-7 lg:overflow-visible max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-7 max-sm:overflow-visible">
+          <div className="flex w-[56vw] max-sm:col-span-2 max-sm:w-auto max-sm:gap-4 shrink-0 snap-start flex-col justify-between gap-8 sm:w-80 lg:w-[25rem] lg:pt-[8vh] lg:pr-8 lg:pb-3">
             <SplitLines className="display-md">{d.home.popularTitle}</SplitLines>
             <div><p className="mb-5 max-w-xs text-muted">{d.home.popularText}</p><TLink href={`/${locale}/prices`} className="link text-gold">{d.prices.title}</TLink></div>
           </div>
           {services.map((s, i) => (
-            <article key={s.id} className={`group relative w-[74vw] shrink-0 snap-start sm:w-80 lg:w-[21rem] ${i % 2 ? "lg:pt-[11vh]" : "lg:pt-[3vh]"}`}>
+            <article key={s.id} className={`group relative w-[74vw] max-sm:w-auto max-sm:min-w-0 shrink-0 snap-start sm:w-80 lg:w-[21rem] ${i % 2 ? "lg:pt-[11vh]" : "lg:pt-[3vh]"}`}>
               <TLink href={`/${locale}/booking?service=${s.id}`} data-cursor={d.common.book} className="block">
                 <div className="framed aspect-[4/5] overflow-hidden bg-graphite">
                   <Image src={s.image} alt="" fill sizes="(max-width: 640px) 74vw, 340px" className="object-cover transition-transform duration-[1.4s] ease-silk group-hover:scale-[1.07]" />
                 </div>
-                <h3 className="mt-5 text-[1.75rem] leading-[1.08]">{t(s.name, locale)}</h3>
-                <p className="mt-2 flex justify-between gap-4 text-ivory/75"><span>{priceLabel(s, locale)}</span><span>{duration(s.duration_min, locale)}</span></p>
+                <h3 className="mt-5 text-[1.75rem] leading-[1.08] max-sm:mt-3 max-sm:text-[1.15rem] max-sm:break-words">{t(s.name, locale)}</h3>
+                <p className="mt-2 flex justify-between gap-4 text-ivory/75 max-sm:mt-1 max-sm:flex-col max-sm:gap-0 max-sm:text-sm"><span>{priceLabel(s, locale)}</span><span>{duration(s.duration_min, locale)}</span></p>
               </TLink>
             </article>
           ))}
@@ -152,12 +132,12 @@ export function MastersRow({ locale, d, masters, works }: Base & { masters: Mast
         <SplitLines className="display-lg max-w-[10ch]">{d.home.mastersTitle}</SplitLines>
         <TLink href={`/${locale}/masters`} className="link text-gold">{d.masters.all}</TLink>
       </div>
-      <Stagger className="no-scrollbar gutter flex snap-x scroll-px-(--gutter) gap-3 overflow-x-auto md:h-[74vh] md:max-h-[44rem] md:gap-2 md:overflow-hidden" each={0.09} y={60}>
+      <Stagger className="no-scrollbar gutter flex snap-x scroll-px-(--gutter) gap-3 overflow-x-auto md:h-[74vh] md:max-h-[44rem] md:gap-2 md:overflow-hidden max-sm:grid max-sm:grid-cols-2 max-sm:overflow-visible" each={0.09} y={60}>
         {masters.map((m) => (
-          <TLink key={m.id} href={`/${locale}/masters/${m.id}`} className="framed group h-[26rem] w-[68vw] shrink-0 snap-start overflow-hidden sm:w-72 md:h-full md:w-0 md:shrink md:grow md:basis-0 md:transition-[flex-grow] md:duration-700 md:ease-silk md:hover:grow-[2.6] md:focus-visible:grow-[2.6]">
+          <TLink key={m.id} href={`/${locale}/masters/${m.id}`} className="framed group h-[26rem] w-[68vw] max-sm:h-64 max-sm:w-auto max-sm:min-w-0 shrink-0 snap-start overflow-hidden sm:w-72 md:h-full md:w-0 md:shrink md:grow md:basis-0 md:transition-[flex-grow] md:duration-700 md:ease-silk md:hover:grow-[2.6] md:focus-visible:grow-[2.6]">
             <MasterPortrait master={m} works={works} locale={locale} sizes="(max-width: 768px) 70vw, 40vw" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-black/0 p-5 pt-24">
-              <h3 className="text-[1.7rem] leading-[1.05]">{t(m.name, locale)}</h3>
+              <h3 className="text-[1.7rem] leading-[1.05] max-sm:text-[1.2rem]">{t(m.name, locale)}</h3>
               <p className="mt-1.5 text-sm text-ivory/80">{t(m.role, locale)}, {years(m.experience_years, locale)}</p>
             </div>
           </TLink>
@@ -232,10 +212,10 @@ export function InstagramStrip({ d, posts }: { d: Dictionary; posts: Post[] }) {
         <SplitLines className="display-sm">{d.home.instagramTitle}</SplitLines>
         {site.contacts.instagram && <a href={`https://www.instagram.com/${site.contacts.instagram}`} target="_blank" rel="noopener" className="link text-gold">@{site.contacts.instagram}</a>}
       </div>
-      <div className="marquee flex w-max motion-reduce:w-auto motion-reduce:overflow-x-auto">
+      <div className="marquee flex w-max max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:gap-2 max-sm:px-3 motion-reduce:w-auto motion-reduce:overflow-x-auto">
         {items.map((p, i) => (
           <a key={i} href={p.url} target="_blank" rel="noopener" aria-label={p.alt || "Instagram"} aria-hidden={i >= posts.length || undefined} tabIndex={i >= posts.length ? -1 : undefined}
-            className="framed group mr-2 block size-[46vw] shrink-0 overflow-hidden sm:size-64 lg:size-76">
+            className={`framed framed-sm group block aspect-square overflow-hidden sm:mr-2 sm:size-64 sm:shrink-0 sm:[--mat:11px] lg:size-76 ${i >= Math.min(6, posts.length) ? "max-sm:hidden" : ""}`}>
             <Image src={p.image} alt="" fill sizes="304px" className="object-cover transition-[scale,filter] duration-1000 ease-silk group-hover:scale-105 group-hover:brightness-110" />
           </a>
         ))}

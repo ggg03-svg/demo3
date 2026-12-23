@@ -4,6 +4,7 @@ import type { Dictionary } from "@/i18n";
 import { Magnetic, useProgress } from "@/components/motion/effects";
 import { gsap, useGSAP } from "@/components/motion/gsap";
 import { TLink } from "@/components/motion/Transition";
+import { DotField } from "@/components/site/DotField";
 import { Stage } from "@/components/three/Stage";
 
 /**
@@ -15,8 +16,9 @@ export function Hero({ locale, d }: { locale: Locale; d: Dictionary["hero"] }) {
   useGSAP(() => {
     gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
       const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: section.current, start: "top top", end: "bottom bottom", scrub: 0.5 } });
-      tl.to("[data-l1]", { xPercent: -28, opacity: 0, duration: 0.55 }, 0.06)
-        .to("[data-l2]", { xPercent: 22, opacity: 0, duration: 0.55 }, 0.06)
+      const slide = innerWidth >= 768 ? 1 : 0;
+      tl.to("[data-l1]", { xPercent: -28 * slide, opacity: 0, duration: 0.55 }, 0.06)
+        .to("[data-l2]", { xPercent: 22 * slide, opacity: 0, duration: 0.55 }, 0.06)
         .to("[data-ui]", { opacity: 0, y: -40, duration: 0.3 }, 0.03)
         .to("[data-dark]", { opacity: 1, duration: 0.22 }, 0.78);
     });
@@ -25,6 +27,7 @@ export function Hero({ locale, d }: { locale: Locale; d: Dictionary["hero"] }) {
   return (
     <section ref={section} className="relative h-[185svh] motion-reduce:h-svh">
       <div className="sticky top-0 h-svh min-h-[34rem] overflow-hidden bg-[radial-gradient(90%_75%_at_64%_44%,#30261c_0%,#1a1512_44%,#101010_78%)]">
+        <DotField className="absolute inset-0" />
         <h1 className="sr-only">{a} {b}</h1>
         <div aria-hidden className="contents">
           <span data-l1 className="serif display-xl gutter absolute top-[calc(var(--header)+42svh)] left-0 z-0 whitespace-nowrap text-ivory md:landscape:top-[calc(var(--header)+7svh)]">

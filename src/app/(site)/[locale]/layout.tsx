@@ -9,6 +9,7 @@ import { TransitionProvider } from "@/components/motion/Transition";
 import { Cursor } from "@/components/motion/effects";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { DotField } from "@/components/site/DotField";
 import { DemoMark } from "@/components/site/DemoMark";
 
 export const metadata: Metadata = { metadataBase: new URL(site.url), applicationName: site.brand };
@@ -22,6 +23,7 @@ export default async function Layout({ children, params }: { children: React.Rea
   return (
     <html lang={localeTags[locale]} className={`${cormorant.variable} ${manrope.variable}`}>
       <body>
+        <div className="pointer-events-none fixed inset-0 -z-10"><DotField className="block" /></div>
         <a href="#main" className="fixed top-3 left-3 z-[100] -translate-y-24 bg-gold px-4 py-2 text-black focus:translate-y-0">{d.common.skip}</a>
         <TransitionProvider titles={{ masters: d.nav.masters, contacts: d.nav.contacts }}>
           <main id="main">{children}</main>
