@@ -1,5 +1,5 @@
 /**
- * Tomiris Beauty House -> Google Sheets.
+ * Zhamilia Beauty Studio -> Google Sheets.
  * 1. Создайте таблицу, откройте «Расширения → Apps Script» и вставьте этот файл.
  * 2. «Настройки проекта → Свойства скрипта»: добавьте SECRET (длинная случайная строка).
  * 3. «Начать развёртывание → Веб-приложение»: выполнять от вашего имени, доступ «Все».
@@ -16,7 +16,7 @@ function doPost(e) {
     const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
     if (!secret || body.secret !== secret) return reply({ ok: false, error: 'forbidden' });
     const row = body.row || {};
-    if (!/^TB-\d+$/.test(row.id || '')) return reply({ ok: false, error: 'bad id' });
+    if (!/^ZH-\d+$/.test(row.id || '')) return reply({ ok: false, error: 'bad id' });
 
     lock.waitLock(10000);
     const sheet = getSheet();

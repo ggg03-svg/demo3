@@ -3,9 +3,9 @@
  * Поменяйте значения здесь, и они обновятся на сайте, в SEO, WhatsApp и админ-панели.
  */
 export const site = {
-  brand: "Tomiris Beauty House",
+  brand: "Zhamilia Beauty Studio",
   /** Короткое имя для крупного логотипа в подвале */
-  brandShort: "Tomiris",
+  brandShort: "Zhamilia",
   /** Адрес сайта без слеша на конце; в продакшене задаётся через NEXT_PUBLIC_SITE_URL */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
 

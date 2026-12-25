@@ -126,6 +126,6 @@ export const statusLabels: Record<Status, string> = {
   new: "Новая", confirmed: "Подтверждена", completed: "Завершена", cancelled: "Отменена", no_show: "Не пришёл",
 };
 export const sheetRow = (r: Booking) => ({
-  id: `TB-${r.number}`, createdAt: r.created_at, name: r.customer_name, phone: r.phone, service: r.service_name,
+  id: `ZH-${r.number}`, createdAt: r.created_at, name: r.customer_name, phone: r.phone, service: r.service_name,
   master: r.master_name, date: r.date, time: clock(r.start_min), status: statusLabels[r.status], comment: r.comment,
 });

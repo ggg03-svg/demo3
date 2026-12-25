@@ -33,7 +33,7 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
               <td><span className="block font-medium">{b.customer_name}</span><a href={`tel:${b.phone}`} className="text-gold">{b.phone}</a>{b.comment && <span className="mt-1 block max-w-64 text-sm break-words text-ivory/75">{b.comment}</span>}</td>
               <td>{b.service_name}</td><td>{b.master_name}</td><td className="whitespace-nowrap">{b.price ? price(b.price) : "по запросу"}</td>
               <td><StatusSelect id={b.id} status={b.status} options={options} /></td>
-              <td className="text-sm text-muted"><span className="block whitespace-nowrap">TB-{b.number}</span><span className="block whitespace-nowrap">{b.created_at}</span>{b.sheet_error && !b.sheet_synced_at && <span className="text-rust" title={b.sheet_error}>не в таблице</span>}</td>
+              <td className="text-sm text-muted"><span className="block whitespace-nowrap">ZH-{b.number}</span><span className="block whitespace-nowrap">{b.created_at}</span>{b.sheet_error && !b.sheet_synced_at && <span className="text-rust" title={b.sheet_error}>не в таблице</span>}</td>
             </tr>))}</tbody>
         </table></div>
       )}
