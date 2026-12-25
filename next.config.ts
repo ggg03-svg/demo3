@@ -6,7 +6,10 @@ const supabaseHost = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL
 const demo = process.env.NEXT_PUBLIC_DEMO === "1";
 
 const config: NextConfig = {
-  distDir: demo ? ".next-demo" : ".next",
+  // the separate folder is only for running both copies on one computer; Vercel expects .next
+  distDir: demo && !process.env.VERCEL ? ".next-demo" : ".next",
+  // the built-in database reads these at run time, so they have to be shipped with the server functions
+  outputFileTracingIncludes: { "/**": ["./supabase/**/*.sql", "./node_modules/@electric-sql/pglite/dist/**"] },
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "sharp"],
   images: {

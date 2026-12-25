@@ -2,20 +2,17 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/config/site";
 import type { Dictionary } from "@/i18n";
-import { addDays, clock, duration, isoWeekday, longDate, monthNames, normalizePhone, priceLabel, today, weekdaysShort, whatsappUrl } from "@/lib/format";
+import { addDays, clock, duration, isoWeekday, longDate, monthNames, priceLabel, today, weekdaysShort, whatsappUrl } from "@/lib/format";
 import type { Category, Master, Service, Work } from "@/server/content";
 import { t } from "@/server/l10n";
 import { TLink } from "@/components/motion/Transition";
 import { MasterPortrait } from "@/components/site/MasterPortrait";
 
 type Props = { locale: Locale; d: Dictionary; categories: Category[]; services: Service[]; masters: Master[]; works: Work[] };
-type Done = { number: number; master: string; date: string; start: number; service: string; price: number };
-type ErrorCode = keyof Dictionary["booking"]["errors"];
 const ANY = "any";
-const newKey = () => crypto.randomUUID();
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -36,22 +33,19 @@ export function BookingFlow({ locale, d, categories, services, masters, works }:
   const [masterId, setMasterId] = useState(presetMaster?.id ?? "");
   const [date, setDate] = useState(""), [start, setStart] = useState<number | null>(null);
   const [step, setStep] = useState(presetService ? (presetMaster ? 3 : 2) : 0), [dir, setDir] = useState(1);
-  const [name, setName] = useState(""), [phone, setPhone] = useState(""), [comment, setComment] = useState(""), [trap, setTrap] = useState("");
-  const [touched, setTouched] = useState(false), [sending, setSending] = useState(false), [error, setError] = useState<ErrorCode | null>(null), [done, setDone] = useState<Done | null>(null);
+  const [name, setName] = useState(""), [comment, setComment] = useState("");
+  const [touched, setTouched] = useState(false), [sent, setSent] = useState("");
   const [days, setDays] = useState<string[] | null>(null), [slots, setSlots] = useState<number[] | null>(null), [failed, setFailed] = useState(false), [reload, setReload] = useState(0);
-  const key = useRef(""), heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
+  const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
 
   const service = services.find((s) => s.id === serviceId), master = masters.find((m) => m.id === masterId);
-  const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); setError(null); };
+  const go = (n: number) => { setDir(n > step ? 1 : -1); setStep(n); };
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
     heading.current?.focus({ preventScroll: true });
-  }, [step, done, still]);
-
-  // a changed choice is a new request; an unchanged one keeps its key, so a retry can never book twice
-  useEffect(() => { key.current = newKey(); }, [serviceId, masterId, date, start, name, phone]);
+  }, [step, sent, still]);
 
   const query = `service=${serviceId}${masterId && masterId !== ANY ? `&master=${masterId}` : ""}`;
   useEffect(() => {
@@ -73,50 +67,23 @@ export function BookingFlow({ locale, d, categories, services, masters, works }:
     return () => c.abort();
   }, [step, date, days, query]);
 
-  const okName = name.trim().length >= 2, okPhone = normalizePhone(phone) !== null;
-  const submit = useCallback(async (viaWhatsapp: boolean) => {
-    setTouched(true); setError(null);
-    if (!okName || !okPhone || start === null || !service || sending) return;
-    // opened inside the click, otherwise browsers block it as a pop-up
-    const tab = viaWhatsapp ? window.open("about:blank", "_blank") : null;
-    if (tab) tab.opener = null;
-    setSending(true);
-    try {
-      const { booking } = await api<{ booking: Done }>("/api/bookings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: key.current, service: service.id, master: masterId === ANY ? null : masterId, date, start, name, phone, comment, locale, website: trap }),
-      });
-      if (tab) tab.location.href = message(booking);
-      setDone(booking);
-    } catch (e) {
-      tab?.close();
-      const code = (e instanceof Error && e.message in b.errors ? e.message : "NETWORK") as ErrorCode;
-      setError(code);
-      if (code === "SLOT_TAKEN" || code === "BAD_DATE") { setStart(null); setDir(-1); setStep(3); }
-    } finally {
-      setSending(false);
-    }
-    // message() only reads the values listed here
-  }, [okName, okPhone, start, service, sending, masterId, date, name, phone, comment, locale, trap, b.errors]); // eslint-disable-line react-hooks/exhaustive-deps
+  // nothing is stored on the site: the request goes to the salon's WhatsApp and an employee agrees on the time there
+  const okName = name.trim().length >= 2;
+  const message = service && date && start !== null
+    ? whatsappUrl({ name: name.trim(), service: t(service.name, locale), master: master ? t(master.name, locale) : b.anyMaster, date: longDate(date, locale), time: clock(start), comment: comment.trim() })
+    : whatsappUrl();
 
-  const message = (r: Done) => whatsappUrl({ name: name.trim(), service: r.service, master: r.master, date: longDate(r.date, locale), time: clock(r.start), phone: normalizePhone(phone) ?? phone });
-
-  if (done) return (
+  if (sent) return (
     <section className="relative grid min-h-svh place-items-center overflow-hidden px-5 pt-28 pb-20 text-center">
       <div className="framed !absolute inset-x-3 top-(--header) bottom-3 overflow-hidden"><Image src="/images/flower.webp" alt="" fill priority sizes="100vw" className="object-cover brightness-[.36]" /></div>
       <motion.div initial={still ? false : { clipPath: "inset(100% 0% 0% 0% round 999px 999px 0px 0px)" }} animate={{ clipPath: "inset(0% 0% 0% 0% round 999px 999px 0px 0px)" }} transition={{ duration: 1.3, ease: [0.65, 0, 0.2, 1] }}
         className="relative w-full max-w-lg bg-ivory px-7 pt-32 pb-12 text-black sm:px-14">
         <h1 ref={heading} tabIndex={-1} className="display-md outline-none">{b.doneTitle}</h1>
         <p className="mt-4 text-black/75">{b.doneText}</p>
-        <dl className="mt-8 grid gap-2 text-left">
-          {[[b.number, `TB-${done.number}`], [d.nav.services, done.service], [b.steps[2], done.master], [b.steps[3], `${longDate(done.date, locale)}, ${clock(done.start)}`], [b.total, priceLabel(service ?? done, locale)]].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-6 border-b border-black/15 py-2"><dt className="text-black/70">{k}</dt><dd className="text-right font-medium">{v}</dd></div>
-          ))}
-        </dl>
-        <a href={message(done)} target="_blank" rel="noopener" className="btn mt-9 w-full bg-black text-ivory uppercase before:bg-gold-deep">{d.common.bookWhatsapp}</a>
+        <a href={sent} target="_blank" rel="noopener" className="btn mt-9 w-full bg-black text-ivory uppercase before:bg-gold-deep">{b.openAgain}</a>
         <div className="mt-5 flex justify-center gap-7">
           <TLink href={`/${locale}`} className="link py-1">{b.home}</TLink>
-          <button type="button" className="link py-1" onClick={() => { setDone(null); setStart(null); setServiceId(""); setMasterId(""); setCat(""); setTouched(false); setComment(""); setStep(0); }}>{b.again}</button>
+          <button type="button" className="link py-1" onClick={() => { setSent(""); setStart(null); setServiceId(""); setMasterId(""); setCat(""); setTouched(false); setComment(""); setStep(0); }}>{b.again}</button>
         </div>
       </motion.div>
     </section>
@@ -146,7 +113,6 @@ export function BookingFlow({ locale, d, categories, services, masters, works }:
         <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div key={step} custom={dir} variants={{ in: (n: number) => ({ opacity: 0, x: 44 * n }), on: { opacity: 1, x: 0 }, out: (n: number) => ({ opacity: 0, x: -44 * n }) }} initial="in" animate="on" exit="out" transition={{ duration: still ? 0 : 0.32, ease: "easeOut" }}>
             <h1 ref={heading} tabIndex={-1} className="display-md mb-8 outline-none">{b.q[step]}</h1>
-            {error && step !== 4 && <p role="alert" className="mb-6 border-l-2 border-rust pl-4 text-rust">{b.errors[error]}</p>}
 
             {step === 0 && (
               <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 xl:grid-cols-4">
@@ -211,20 +177,14 @@ export function BookingFlow({ locale, d, categories, services, masters, works }:
             )}
 
             {step === 4 && (
-              <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(false); }} className="grid max-w-xl gap-7">
+              <form noValidate onSubmit={(e) => e.preventDefault()} className="grid max-w-xl gap-7">
                 <label>{b.name}<input name="name" autoComplete="given-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={b.namePh} className="field" aria-invalid={touched && !okName} aria-describedby="e-name" />
                   <span id="e-name" className="mt-1.5 block min-h-5 text-sm text-rust">{touched && !okName && b.nameError}</span></label>
-                <label>{b.phone}<input name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={24} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={b.phonePh} className="field" aria-invalid={touched && !okPhone} aria-describedby="e-phone" />
-                  <span id="e-phone" className="mt-1.5 block min-h-5 text-sm text-rust">{touched && !okPhone && b.phoneError}</span></label>
                 <label>{b.comment} <span className="text-muted">({b.optional})</span><textarea name="comment" rows={2} maxLength={600} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={b.commentPh} className="field resize-y" /></label>
-                {/* bots fill every field; people never see this one */}
-                <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px]" />
                 <Summary rows={summary} b={b} edit={go} total={service && priceLabel(service, locale)} className="lg:hidden" />
-                {error && <p role="alert" className="border-l-2 border-rust pl-4 text-rust">{b.errors[error]}</p>}
-                <div className="grid gap-3">
-                  <button type="submit" disabled={sending} className="btn btn-gold">{sending ? b.sending : b.confirm}</button>
-                  <button type="button" disabled={sending} onClick={() => void submit(true)} className="btn btn-line uppercase">{d.common.bookWhatsapp}</button>
-                </div>
+                {/* a real link, so no browser blocks it as a pop-up */}
+                <a href={message} target="_blank" rel="noopener" className="btn btn-gold uppercase"
+                  onClick={(e) => { setTouched(true); if (!okName || start === null) e.preventDefault(); else setSent(message); }}>{d.common.bookWhatsapp}</a>
                 <p className="text-sm text-muted">{b.privacy}</p>
               </form>
             )}

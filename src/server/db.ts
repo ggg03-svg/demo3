@@ -29,8 +29,10 @@ async function connect(): Promise<Db> {
     return { kind: "postgres", query: async (text, params = []) => (await sql.unsafe(text, params as never[])) as never };
   }
   const building = process.env.NEXT_PHASE === "phase-production-build";
-  if (process.env.VERCEL && !building) throw new Error("DATABASE_URL is required in production");
-  return openLocal(building ? undefined : path.join(dataDir, "pg"));
+  // a hosted demo has no admin and saves nothing, so a throwaway in-memory catalogue is enough
+  const hostedDemo = Boolean(process.env.VERCEL) && process.env.NEXT_PUBLIC_DEMO === "1";
+  if (process.env.VERCEL && !building && !hostedDemo) throw new Error("DATABASE_URL is required in production");
+  return openLocal(building || hostedDemo ? undefined : path.join(dataDir, "pg"));
 }
 
 /** Local database and uploads. DATA_DIR lets a second copy of the site run without touching this one: PGlite allows one process per folder. */

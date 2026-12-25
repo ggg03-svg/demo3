@@ -61,9 +61,11 @@ export const normalizePhone = (raw: string) => {
   return d.length >= 11 && d.length <= 15 ? "+" + d : null;
 };
 
-export type WhatsAppBooking = { name: string; service: string; master: string; date: string; time: string; phone: string };
+export type WhatsAppBooking = { name: string; service: string; master: string; date: string; time: string; phone?: string; comment?: string };
 export const whatsappUrl = (b?: WhatsAppBooking) => {
   const lines = ["Здравствуйте! Хочу записаться в ваш салон."];
-  if (b) lines.push(`Имя: ${b.name}`, `Услуга: ${b.service}`, `Мастер: ${b.master}`, `Дата: ${b.date}`, `Время: ${b.time}`, `Телефон: ${b.phone}`);
+  if (b) lines.push(`Имя: ${b.name}`, `Услуга: ${b.service}`, `Мастер: ${b.master}`, `Дата: ${b.date}`, `Время: ${b.time}`);
+  if (b?.phone) lines.push(`Телефон: ${b.phone}`);
+  if (b?.comment) lines.push(`Комментарий: ${b.comment}`);
   return `https://wa.me/${site.contacts.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
 };

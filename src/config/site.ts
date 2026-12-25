@@ -14,9 +14,9 @@ export const site = {
   contacts: {
     /** true, пока ниже заглушки: админ-панель напомнит их заменить */
     placeholder: true,
-    phone: "+7 (700) 000-00-00",
+    phone: "+7 (708) 613-38-90",
     /** Только цифры, в международном формате */
-    whatsapp: "77000000000",
+    whatsapp: "77086133890",
     /** Без @; пока пусто, ссылки на Instagram скрыты */
     instagram: "" as string,
     email: "",
